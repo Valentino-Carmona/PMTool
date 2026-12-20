@@ -71,3 +71,6 @@ Desktop.ini
 # Gradle Wrapper jar file - should be included in version control
 !**/gradle/wrapper/gradle-wrapper.jar
 
+# Local H2 database files
+backend/data/
+

@@ -27,9 +27,7 @@ public class InMemoryProyectoRepository implements ProyectoRepository {
 
   @Override
   public Optional<Proyecto> findByNombre(String nombre) {
-    return database.values().stream()
-        .filter(p -> p.getNombre().equals(nombre))
-        .findFirst();
+    return database.values().stream().filter(p -> p.getNombre().equals(nombre)).findFirst();
   }
 
   @Override

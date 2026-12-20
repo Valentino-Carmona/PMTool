@@ -1,14 +1,13 @@
 package org.pmtool.repository;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.pmtool.model.Proyecto;
+import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.pmtool.model.Proyecto;
 
 class InMemoryProyectoRepositoryTest {
 
@@ -52,9 +51,9 @@ class InMemoryProyectoRepositoryTest {
   void testDelete() {
     Proyecto p = new Proyecto("Test Proy", 100, 5000.0);
     repository.save(p);
-    
+
     repository.delete(p.getId());
-    
+
     Optional<Proyecto> retrieved = repository.findById(p.getId());
     assertFalse(retrieved.isPresent());
   }

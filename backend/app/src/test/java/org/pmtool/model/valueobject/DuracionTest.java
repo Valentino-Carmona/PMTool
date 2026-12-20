@@ -1,7 +1,8 @@
 package org.pmtool.model.valueobject;
 
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class DuracionTest {
 
@@ -19,9 +20,12 @@ class DuracionTest {
 
   @Test
   void testCreacionDuracionNegativa() {
-    IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> {
-      Duracion.of(-1);
-    });
+    IllegalArgumentException exception =
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> {
+              Duracion.of(-1);
+            });
     assertEquals("La duración debe ser mayor o igual a cero.", exception.getMessage());
   }
 

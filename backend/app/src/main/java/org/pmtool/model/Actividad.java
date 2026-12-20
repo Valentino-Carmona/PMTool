@@ -3,8 +3,10 @@ package org.pmtool.model;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import org.pmtool.model.valueobject.Duracion;
 import org.pmtool.model.valueobject.NumeroEDT;
 import org.pmtool.validation.ValidadorCiclosDependencias;
@@ -28,52 +30,124 @@ public class Actividad {
   }
 
   public Actividad(String numeroEDT, String nombre, int duracionDias) {
-    this.numeroEDT = NumeroEDT.of(Objects.requireNonNull(numeroEDT, "El número EDT no puede ser nulo"));
-    this.nombre = Objects.requireNonNull(nombre, "El nombre no puede ser nulo");
+    this.numeroEDT =
+        NumeroEDT.of(Objects.requireNonNull(numeroEDT, "El número EDT no puede ser nulo"));
+    Objects.requireNonNull(nombre, "El nombre no puede ser nulo");
+    if (nombre.trim().isEmpty()) {
+      throw new IllegalArgumentException("El nombre de la actividad no puede estar vacío");
+    }
+    this.nombre = nombre;
     this.duracion = Duracion.of(duracionDias);
     this.estado = EstadoActividad.PLANIFICADA;
     this.subactividades = new ArrayList<>();
   }
 
+  public static Actividad reconstituir(
+      String numeroEDT,
+      String nombre,
+      int duracionDias,
+      EstadoActividad estado,
+      LocalDate fechaInicioPlanificada,
+      LocalDate fechaFinPlanificada,
+      LocalDate fechaInicioReal,
+      LocalDate fechaFinReal) {
+    Actividad actividad = new Actividad(numeroEDT, nombre, duracionDias);
+    actividad.estado = estado != null ? estado : EstadoActividad.PLANIFICADA;
+    actividad.fechaInicioPlanificada = fechaInicioPlanificada;
+    actividad.fechaFinPlanificada = fechaFinPlanificada;
+    actividad.fechaInicioReal = fechaInicioReal;
+    actividad.fechaFinReal = fechaFinReal;
+    return actividad;
+  }
+
+  public void agregarSubactividadReconstituida(Actividad subactividad) {
+    Objects.requireNonNull(subactividad, "La subactividad no puede ser nula");
+    this.subactividades.add(subactividad);
+  }
+
+  public void asignarDependenciaReconstituida(IDependencia dependencia) {
+    this.dependencia = dependencia;
+  }
+
+  public Actividad buscarPorNumeroEDT(String edtBuscado) {
+    if (edtBuscado == null || edtBuscado.trim().isEmpty()) {
+      return null;
+    }
+    if (this.numeroEDT.getValor().equals(edtBuscado)) {
+      return this;
+    }
+    for (Actividad sub : subactividades) {
+      Actividad encontrada = sub.buscarPorNumeroEDT(edtBuscado);
+      if (encontrada != null) {
+        return encontrada;
+      }
+    }
+    return null;
+  }
+
   public void calcularFechasPlanificadas(LocalDate fechaInicioProyecto) {
+    Set<Actividad> calculadas = Collections.newSetFromMap(new IdentityHashMap<>());
+    Set<Actividad> enProceso = Collections.newSetFromMap(new IdentityHashMap<>());
+    calcularFechasPlanificadas(fechaInicioProyecto, calculadas, enProceso);
+  }
+
+  void calcularFechasPlanificadas(
+      LocalDate fechaInicioProyecto, Set<Actividad> calculadas, Set<Actividad> enProceso) {
     if (fechaInicioProyecto == null) {
       throw new IllegalArgumentException("La fecha de inicio del proyecto no puede ser nula");
     }
 
-    if (!subactividades.isEmpty()) {
-      for (Actividad sub : subactividades) {
-        sub.calcularFechasPlanificadas(fechaInicioProyecto);
-      }
-      this.fechaInicioPlanificada =
-          subactividades.stream()
-              .map(Actividad::getFechaInicioPlanificada)
-              .filter(Objects::nonNull)
-              .min(LocalDate::compareTo)
-              .orElseThrow(
-                  () ->
-                      new IllegalStateException(
-                          "No se encontraron fechas de inicio en subactividades"));
-      this.fechaFinPlanificada =
-          subactividades.stream()
-              .map(Actividad::getFechaFinPlanificada)
-              .filter(Objects::nonNull)
-              .max(LocalDate::compareTo)
-              .orElseThrow(
-                  () ->
-                      new IllegalStateException(
-                          "No se encontraron fechas de fin en subactividades"));
-    } else {
-      LocalDate inicio;
-      LocalDate fin;
-      if (dependencia != null) {
-        inicio = dependencia.calcularInicioDependiente(duracion.getDias());
-        fin = dependencia.calcularFinDependiente(duracion.getDias());
+    if (calculadas.contains(this)) {
+      return;
+    }
+
+    if (!enProceso.add(this)) {
+      throw new IllegalStateException("Se detectó un ciclo al calcular las fechas planificadas");
+    }
+
+    try {
+      if (!subactividades.isEmpty()) {
+        for (Actividad sub : subactividades) {
+          sub.calcularFechasPlanificadas(fechaInicioProyecto, calculadas, enProceso);
+        }
+        this.fechaInicioPlanificada =
+            subactividades.stream()
+                .map(Actividad::getFechaInicioPlanificada)
+                .filter(Objects::nonNull)
+                .min(LocalDate::compareTo)
+                .orElseThrow(
+                    () ->
+                        new IllegalStateException(
+                            "No se encontraron fechas de inicio en subactividades"));
+        this.fechaFinPlanificada =
+            subactividades.stream()
+                .map(Actividad::getFechaFinPlanificada)
+                .filter(Objects::nonNull)
+                .max(LocalDate::compareTo)
+                .orElseThrow(
+                    () ->
+                        new IllegalStateException(
+                            "No se encontraron fechas de fin en subactividades"));
       } else {
-        inicio = fechaInicioProyecto;
-        fin = inicio.plusDays(duracion.getDias());
+        LocalDate inicio;
+        LocalDate fin;
+        if (dependencia != null) {
+          Actividad predecesora = dependencia.getPredecesora();
+          if (predecesora != null && !calculadas.contains(predecesora)) {
+            predecesora.calcularFechasPlanificadas(fechaInicioProyecto, calculadas, enProceso);
+          }
+          inicio = dependencia.calcularInicioDependiente(duracion.getDias());
+          fin = dependencia.calcularFinDependiente(duracion.getDias());
+        } else {
+          inicio = fechaInicioProyecto;
+          fin = inicio.plusDays(duracion.getDias());
+        }
+        this.fechaInicioPlanificada = inicio;
+        this.fechaFinPlanificada = fin;
       }
-      this.fechaInicioPlanificada = inicio;
-      this.fechaFinPlanificada = fin;
+      calculadas.add(this);
+    } finally {
+      enProceso.remove(this);
     }
   }
 
@@ -94,7 +168,8 @@ public class Actividad {
     }
 
     int subNivel = this.subactividades.size() + 1;
-    Actividad subactividad = new Actividad(this.numeroEDT.generarSubNivel(subNivel).getValor(), nombre, duracionDias);
+    Actividad subactividad =
+        new Actividad(this.numeroEDT.generarSubNivel(subNivel).getValor(), nombre, duracionDias);
     subactividades.add(subactividad);
     return subactividad;
   }

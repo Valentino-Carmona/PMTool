@@ -30,11 +30,15 @@ public class FinishToStartTest {
           actividad.activar();
         });
   }
+
   @Test
   void testConstructorNulo() {
-    Assertions.assertThrows(IllegalArgumentException.class, () -> {
-      new FinishToStart(null, 0);
-    }, "Debe lanzar excepcion si la predecesora es nula");
+    Assertions.assertThrows(
+        IllegalArgumentException.class,
+        () -> {
+          new FinishToStart(null, 0);
+        },
+        "Debe lanzar excepcion si la predecesora es nula");
   }
 
   @Test
@@ -47,8 +51,9 @@ public class FinishToStartTest {
     Actividad dependiente = new Actividad("2", "Dependiente", 5);
     dependiente.setDependencia(dependencia);
 
-    Assertions.assertDoesNotThrow(() -> {
-      dependencia.verificarActivacion(dependiente);
-    });
+    Assertions.assertDoesNotThrow(
+        () -> {
+          dependencia.verificarActivacion(dependiente);
+        });
   }
 }

@@ -1,7 +1,8 @@
 package org.pmtool.model.valueobject;
 
-import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
+
+import org.junit.jupiter.api.Test;
 
 class NumeroEDTTest {
 
@@ -13,14 +14,20 @@ class NumeroEDTTest {
 
   @Test
   void testCreacionInvalidaNuloOVacio() {
-    IllegalArgumentException exceptionNull = assertThrows(IllegalArgumentException.class, () -> {
-      NumeroEDT.of(null);
-    });
+    IllegalArgumentException exceptionNull =
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> {
+              NumeroEDT.of(null);
+            });
     assertEquals("El número EDT no puede ser nulo o vacío.", exceptionNull.getMessage());
 
-    IllegalArgumentException exceptionEmpty = assertThrows(IllegalArgumentException.class, () -> {
-      NumeroEDT.of("   ");
-    });
+    IllegalArgumentException exceptionEmpty =
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> {
+              NumeroEDT.of("   ");
+            });
     assertEquals("El número EDT no puede ser nulo o vacío.", exceptionEmpty.getMessage());
   }
 

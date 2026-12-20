@@ -1,7 +1,9 @@
 package org.pmtool.manager;
 
 import java.time.LocalDate;
-import org.pmtool.model.*;
+import org.pmtool.model.Actividad;
+import org.pmtool.model.FinishToStart;
+import org.pmtool.model.Proyecto;
 import org.pmtool.repository.InMemoryProyectoRepository;
 import org.pmtool.repository.ProyectoRepository;
 
@@ -28,12 +30,19 @@ public class GerenteProyecto {
 
   public Actividad crearActividad(Proyecto proyecto, String nombre, int duracionDias) {
     Actividad actividad = proyecto.agregarActividad(nombre, duracionDias);
+    if (proyecto.isEnCurso()) {
+      proyecto.recalcularCronograma();
+    }
     proyectoRepository.save(proyecto);
     return actividad;
   }
 
-  public Actividad crearSubActividad(Proyecto proyecto, Actividad actividad, String nombre, int duracionDias) {
+  public Actividad crearSubActividad(
+      Proyecto proyecto, Actividad actividad, String nombre, int duracionDias) {
     Actividad subActividad = actividad.agregarSubactividad(nombre, duracionDias);
+    if (proyecto.isEnCurso()) {
+      proyecto.recalcularCronograma();
+    }
     proyectoRepository.save(proyecto);
     return subActividad;
   }
@@ -45,6 +54,32 @@ public class GerenteProyecto {
 
   public void configurarDependencia(Actividad actividad, Actividad predecesora, int leadLag) {
     actividad.setDependencia(new FinishToStart(predecesora, leadLag));
-    // Ideally we would save the project here, but we don't have its reference in this legacy method signature
+  }
+
+  public void configurarDependencia(
+      Proyecto proyecto, Actividad actividad, Actividad predecesora, int leadLag) {
+    actividad.setDependencia(new FinishToStart(predecesora, leadLag));
+    if (proyecto.isEnCurso()) {
+      proyecto.recalcularCronograma();
+    }
+    proyectoRepository.save(proyecto);
+  }
+
+  public void quitarDependencia(Proyecto proyecto, Actividad actividad) {
+    actividad.setDependencia(null);
+    if (proyecto.isEnCurso()) {
+      proyecto.recalcularCronograma();
+    }
+    proyectoRepository.save(proyecto);
+  }
+
+  public void activarActividad(Proyecto proyecto, Actividad actividad) {
+    actividad.activar();
+    proyectoRepository.save(proyecto);
+  }
+
+  public void desactivarActividad(Proyecto proyecto, Actividad actividad) {
+    actividad.desactivar();
+    proyectoRepository.save(proyecto);
   }
 }

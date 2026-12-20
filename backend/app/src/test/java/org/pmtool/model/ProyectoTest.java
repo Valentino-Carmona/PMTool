@@ -127,14 +127,14 @@ public class ProyectoTest {
   void testEstadosYValidaciones() {
     Assertions.assertTrue(proyecto.igualNombre("Proyecto Test"));
     Assertions.assertFalse(proyecto.igualNombre("Otro"));
-    
+
     // Inicia planificado
     Assertions.assertFalse(proyecto.isEnCurso());
     Assertions.assertFalse(proyecto.isFinalizado());
-    
+
     proyecto.planificarProyecto(LocalDate.of(2025, 1, 1));
     Assertions.assertTrue(proyecto.isEnCurso());
-    
+
     // Si no hay actividades y forzamos finalizar (omitiendo la restricción o probando directamente)
     // El test de finalizacion ya se encarga, así que solo probamos estado en curso
   }
