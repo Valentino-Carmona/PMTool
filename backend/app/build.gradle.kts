@@ -38,6 +38,7 @@ tasks.named<JavaExec>("run") {
 
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
     standardInput = System.`in`
+    mainClass.set("org.pmtool.PmtoolApiApplication")
 }
 
 tasks.named<Jar>("jar") {
@@ -46,6 +47,7 @@ tasks.named<Jar>("jar") {
 
 tasks.named<org.springframework.boot.gradle.tasks.bundling.BootJar>("bootJar") {
     archiveBaseName.set("pmtool-backend")
+    mainClass.set("org.pmtool.PmtoolApiApplication")
 }
 
 tasks.jacocoTestReport {
