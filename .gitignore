@@ -74,3 +74,10 @@ Desktop.ini
 # Local H2 database files
 backend/data/
 
+# Frontend build & dependencies
+node_modules/
+frontend/dist/
+frontend/coverage/
+.env
+.env.local
+
