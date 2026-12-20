@@ -28,19 +28,19 @@ subprojects {
     apply(plugin = "pmd")
 
     dependencies {
-        // Dependencia de JUnit 5 para pruebas
-        testImplementation("org.junit.jupiter:junit-jupiter:5.10.0")
+        // Dependencia de JUnit 5 para pruebas (alineada con Spring Boot 3.4.5 BOM)
+        testImplementation("org.junit.jupiter:junit-jupiter:5.11.4")
 
         // Dependencias de Cucumber
-        testImplementation("io.cucumber:cucumber-java:7.14.0")
-        testImplementation("io.cucumber:cucumber-junit:7.14.0")
-        testImplementation("io.cucumber:cucumber-junit-platform-engine:7.14.0")
-        
+        testImplementation("io.cucumber:cucumber-java:7.18.1")
+        testImplementation("io.cucumber:cucumber-junit:7.18.1")
+        testImplementation("io.cucumber:cucumber-junit-platform-engine:7.18.1")
+
         // Necesario para ejecutar Cucumber con JUnit 5
-        testImplementation("org.junit.platform:junit-platform-suite-api:1.10.0")
-        testImplementation("org.junit.platform:junit-platform-suite:1.10.0")
-        testRuntimeOnly("org.junit.platform:junit-platform-suite-engine:1.10.0")
-        testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+        testImplementation("org.junit.platform:junit-platform-suite-api:1.11.4")
+        testImplementation("org.junit.platform:junit-platform-suite:1.11.4")
+        testRuntimeOnly("org.junit.platform:junit-platform-suite-engine:1.11.4")
+        testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.11.4")
     }
 
     tasks.withType<Test> {
@@ -54,28 +54,23 @@ subprojects {
     }
 
     tasks.register<Test>("cucumberTest") {
-        useJUnitPlatform {
-            includeTags("cucumber")
-        }
+        useJUnitPlatform()
         description = "Ejecuta solo los tests de Cucumber"
         group = "verification"
 
         include("**/*CucumberTest*")
-    
+
         testLogging {
             events("passed", "skipped", "failed")
             showStandardStreams = true
         }
-        
+
         reports {
             html.required.set(true)
         }
-        
-        systemProperty("cucumber.glue", "org.pmtool.steps")
-        systemProperty("cucumber.plugin", "pretty,json:build/reports/cucumber/cucumber.json")
-        systemProperty("cucumber.features", "src/test/resources/features/")
+
         systemProperty("cucumber.publish.quiet", "true")
-        
+
         // Asegurarse de que los tests de Cucumber se ejecuten
         testClassesDirs = files(project.sourceSets.getByName("test").output.classesDirs)
         classpath = project.sourceSets.getByName("test").runtimeClasspath
@@ -105,7 +100,7 @@ subprojects {
         toolVersion = "6.55.0"
         isIgnoreFailures = false
         ruleSets = listOf()
-        ruleSetFiles = files("config/pmd/ruleset.xml")
+        ruleSetFiles = files(rootProject.file("config/pmd/ruleset.xml"))
     }
 
     tasks.withType<Pmd>().configureEach {

@@ -3,11 +3,16 @@ package org.pmtool.model;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 public class Proyecto {
   private final UUID id;
+  private Long numero;
   private String nombre;
   private LocalDate fechaInicioPlanificada;
   private LocalDate fechaFinPlanificada;
@@ -25,12 +30,42 @@ public class Proyecto {
   }
 
   public Proyecto(String nombre, int totalHorasEstimadas, double presupuesto) {
-    this.id = UUID.randomUUID();
+    this(UUID.randomUUID(), null, nombre, totalHorasEstimadas, presupuesto);
+  }
+
+  private Proyecto(
+      UUID id, Long numero, String nombre, int totalHorasEstimadas, double presupuesto) {
+    this.id = Objects.requireNonNull(id, "El id del proyecto no puede ser nulo");
+    this.numero = numero;
     this.nombre = nombre;
     this.totalHorasEstimadas = totalHorasEstimadas;
     this.presupuesto = presupuesto;
     this.estado = EstadoProyecto.PLANIFICADO;
     this.actividades = new ArrayList<>();
+  }
+
+  public static Proyecto reconstituir(
+      UUID id,
+      Long numero,
+      String nombre,
+      int totalHorasEstimadas,
+      double presupuesto,
+      EstadoProyecto estado,
+      LocalDate fechaInicioPlanificada,
+      LocalDate fechaFinPlanificada,
+      LocalDate fechaInicioReal,
+      LocalDate fechaFinReal,
+      List<Actividad> actividades) {
+    Proyecto proyecto = new Proyecto(id, numero, nombre, totalHorasEstimadas, presupuesto);
+    proyecto.estado = estado != null ? estado : EstadoProyecto.PLANIFICADO;
+    proyecto.fechaInicioPlanificada = fechaInicioPlanificada;
+    proyecto.fechaFinPlanificada = fechaFinPlanificada;
+    proyecto.fechaInicioReal = fechaInicioReal;
+    proyecto.fechaFinReal = fechaFinReal;
+    if (actividades != null) {
+      proyecto.actividades.addAll(actividades);
+    }
+    return proyecto;
   }
 
   public void planificarProyecto(LocalDate fechaInicio) {
@@ -47,17 +82,37 @@ public class Proyecto {
     this.fechaInicioReal = fechaInicio;
     this.estado = EstadoProyecto.EN_CURSO;
 
-    // Calcular fechas para todas las actividades
-    for (Actividad actividad : actividades) {
-      actividad.calcularFechasPlanificadas(fechaInicio);
+    recalcularCronograma();
+  }
+
+  public void recalcularCronograma() {
+    if (this.fechaInicioPlanificada == null) {
+      return;
     }
 
-    // Calcular la fecha de fin del proyecto como la mayor fecha de fin de las actividades
+    Set<Actividad> calculadas = Collections.newSetFromMap(new IdentityHashMap<>());
+    Set<Actividad> enProceso = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    for (Actividad actividad : actividades) {
+      actividad.calcularFechasPlanificadas(this.fechaInicioPlanificada, calculadas, enProceso);
+    }
+
     this.fechaFinPlanificada =
         actividades.stream()
             .map(Actividad::getFechaFinPlanificada)
+            .filter(Objects::nonNull)
             .max(LocalDate::compareTo)
-            .orElse(fechaInicio); // Si no hay actividades, usar fechaInicio como fallback
+            .orElse(this.fechaInicioPlanificada);
+  }
+
+  public Optional<Actividad> buscarActividadPorEDT(String numeroEdt) {
+    for (Actividad actividad : actividades) {
+      Actividad encontrada = actividad.buscarPorNumeroEDT(numeroEdt);
+      if (encontrada != null) {
+        return Optional.of(encontrada);
+      }
+    }
+    return Optional.empty();
   }
 
   public void finalizar() {
@@ -96,6 +151,18 @@ public class Proyecto {
 
   public UUID getId() {
     return id;
+  }
+
+  public Long getNumero() {
+    return numero;
+  }
+
+  public void setNumero(Long numero) {
+    this.numero = numero;
+  }
+
+  public String getCodigo() {
+    return numero != null ? String.format("PRY-%03d", numero) : null;
   }
 
   public String getNombre() {
