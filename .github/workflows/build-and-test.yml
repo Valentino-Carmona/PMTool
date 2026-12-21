@@ -1,10 +1,4 @@
-# Este workflow realiza las siguientes tareas:
-# 1. Compila el proyecto Java usando Gradle
-# 2. Verifica el formato del codigo estilo Java con Checkstyle
-# 3. Ejecuta todos los tests unitarios y de comportamiento con Cucumber
-# 4. Archiva los resultados de los tests y los artefactos compilados
-# 5. Ejecuta la aplicación principal y captura su salida
-# 6. Se ejecuta en cada push a main y en pull requests
+# Workflow de CI para PMTool (backend Java/Gradle y frontend React/Vite)
 
 name: Build and Test PMTool
 
@@ -12,13 +6,18 @@ on:
   push:
     branches:
       - main
+      - feat/fullstack-platform
   pull_request:
     branches:
       - main
+      - feat/fullstack-platform
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
 
     steps:
       - name: Checkout code
@@ -30,6 +29,9 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           cache: 'gradle'
+          cache-dependency-path: |
+            backend/**/*.gradle*
+            backend/gradle/wrapper/gradle-wrapper.properties
 
       - name: Grant execute permission for Gradlew
         run: chmod +x gradlew
@@ -45,7 +47,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
-          path: app/build/reports/jacoco/test/html/
+          path: backend/app/build/reports/jacoco/test/html/
 
       - name: Run Main and capture output
         run: ./gradlew run --quiet | tee main.log
@@ -55,7 +57,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: main-console-log
-          path: main.log
+          path: backend/main.log
 
       - name: Upload coverage reports to Codecov
         uses: codecov/codecov-action@v5
@@ -69,9 +71,9 @@ jobs:
         with:
           name: test-results
           path: |
-            **/build/reports/tests/
-            **/build/test-results/
-            **/build/reports/cucumber/
+            backend/**/build/reports/tests/
+            backend/**/build/test-results/
+            backend/**/build/reports/cucumber/
 
       - name: Archive build artifacts
         if: always()
@@ -79,8 +81,8 @@ jobs:
         with:
           name: build-artifacts
           path: |
-            **/build/libs/
-            **/build/distributions/
+            backend/**/build/libs/
+            backend/**/build/distributions/
 
       - name: Archive Checkstyle results
         if: always()
@@ -88,4 +90,30 @@ jobs:
         with:
           name: checkstyle-results
           path: |
-            **/build/reports/checkstyle/
+            backend/**/build/reports/checkstyle/
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run frontend tests
+        run: npm test
+
+      - name: Build frontend
+        run: npm run build
