@@ -36,6 +36,11 @@ public class InMemoryProyectoRepository implements ProyectoRepository {
   }
 
   @Override
+  public boolean existsAny() {
+    return !database.isEmpty();
+  }
+
+  @Override
   public void delete(UUID id) {
     database.remove(id);
   }

@@ -14,5 +14,7 @@ public interface ProyectoRepository {
 
   List<Proyecto> findAll();
 
+  boolean existsAny();
+
   void delete(UUID id);
 }

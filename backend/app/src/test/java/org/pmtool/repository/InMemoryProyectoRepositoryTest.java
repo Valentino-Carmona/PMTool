@@ -57,4 +57,11 @@ class InMemoryProyectoRepositoryTest {
     Optional<Proyecto> retrieved = repository.findById(p.getId());
     assertFalse(retrieved.isPresent());
   }
+
+  @Test
+  void testExistsAny() {
+    assertFalse(repository.existsAny());
+    repository.save(new Proyecto("Test Proy", 100, 5000.0));
+    assertTrue(repository.existsAny());
+  }
 }

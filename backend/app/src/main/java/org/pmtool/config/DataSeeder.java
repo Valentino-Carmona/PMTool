@@ -26,7 +26,7 @@ public class DataSeeder implements ApplicationRunner {
   @Override
   @Transactional
   public void run(ApplicationArguments args) {
-    if (!gerentePortafolio.getProyectos().isEmpty()) {
+    if (gerentePortafolio.tieneProyectos()) {
       return;
     }
     seedProyectoEjemplo();

@@ -36,6 +36,10 @@ public class GerentePortafolio {
     return proyectoRepository.findAll();
   }
 
+  public boolean tieneProyectos() {
+    return proyectoRepository.existsAny();
+  }
+
   public Optional<Proyecto> buscarPorId(UUID id) {
     return proyectoRepository.findById(id);
   }
