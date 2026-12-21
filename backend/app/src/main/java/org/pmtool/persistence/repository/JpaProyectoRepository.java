@@ -142,6 +142,12 @@ public class JpaProyectoRepository implements ProyectoRepository {
   }
 
   @Override
+  @Transactional(readOnly = true)
+  public boolean existsAny() {
+    return proyectoJpa.count() > 0;
+  }
+
+  @Override
   public void delete(UUID id) {
     proyectoJpa
         .findById(id)

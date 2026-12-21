@@ -47,4 +47,11 @@ public class GerentePortafolioTest {
           gerentePortafolio.crearProyecto("Proyecto Test", 200, 75000.0);
         });
   }
+
+  @Test
+  void testTieneProyectos() {
+    Assertions.assertFalse(gerentePortafolio.tieneProyectos());
+    gerentePortafolio.crearProyecto("Proyecto Test", 100, 50000.0);
+    Assertions.assertTrue(gerentePortafolio.tieneProyectos());
+  }
 }

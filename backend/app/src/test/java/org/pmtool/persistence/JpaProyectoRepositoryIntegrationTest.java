@@ -1,6 +1,7 @@
 package org.pmtool.persistence;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,8 +67,10 @@ class JpaProyectoRepositoryIntegrationTest {
 
   @Test
   void dataSeederCargaTresProyectosUnaSolaVez() {
+    assertFalse(jpaRepo.existsAny());
     DataSeeder seeder = new DataSeeder(gerentePortafolio, gerenteProyecto);
     seeder.run(null);
+    assertTrue(jpaRepo.existsAny());
     assertEquals(3, gerentePortafolio.getProyectos().size());
     // Segunda ejecución es idempotente
     seeder.run(null);
